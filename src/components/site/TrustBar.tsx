@@ -18,7 +18,7 @@ export function TrustBar({ compact }: { compact?: boolean }) {
             <Icon className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             <div>
               <div className="text-xs font-semibold leading-4">{title}</div>
-              {sub && <div className="text-[11px] leading-4 text-muted-foreground">{sub}</div>}
+              {sub && <div className="text-xs leading-4 text-muted-foreground">{sub}</div>}
             </div>
           </li>
         ))}

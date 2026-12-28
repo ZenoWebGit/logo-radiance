@@ -8,10 +8,10 @@ export function TopBar() {
   ];
   return (
     <div className="border-b border-border bg-foreground text-background">
-      <div className="container-mb flex h-9 items-center justify-center gap-8 text-[11px] uppercase tracking-[0.14em] sm:gap-12">
+      <div className="container-mb flex h-9 items-center justify-center gap-8 text-xs font-semibold uppercase tracking-[0.1em] sm:gap-12">
         {items.map(({ icon: Icon, label }) => (
           <div key={label} className="flex items-center gap-2">
-            <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Icon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             <span className="hidden sm:inline">{label}</span>
             <span className="sm:hidden">{label.split(" ")[0]}</span>
           </div>

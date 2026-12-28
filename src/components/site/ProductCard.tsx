@@ -51,7 +51,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
             )}
 
             {/* al massimo due etichette, allineate al bordo sinistro */}
-            <div className="absolute left-0 top-2 flex flex-col items-stretch gap-1 text-center text-[10px] leading-[15px] text-background">
+            <div className="absolute left-0 top-2 flex flex-col items-stretch gap-1 text-center text-[11px] leading-4 text-background">
               {discount > 0 && (
                 <span className="bg-sale px-1.5 py-0.5 font-semibold tracking-wide">
                   −{discount}%
@@ -94,7 +94,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
         <div className="pt-2.5">
           <Link to="/prodotto/$slug" params={{ slug: product.slug }} className="block">
             <div className="brand-label">{product.brand}</div>
-            <div className="mt-0.5 truncate text-[13px] text-muted-foreground">{product.name}</div>
+            <div className="mt-0.5 truncate text-sm text-muted-foreground">{product.name}</div>
             <Price price={product.price} oldPrice={product.oldPrice} className="mt-1.5" />
           </Link>
 

@@ -5,7 +5,7 @@ import departmentDonnaLandscape from "@/assets/department-donna-landscape.jpg";
 import departmentBambinoLandscape from "@/assets/department-bambino-landscape.jpg";
 
 const tile =
-  "group relative block border-[6px] border-foreground bg-background transition-transform duration-300 md:hover:-translate-y-2 focus-visible:outline-background focus-visible:shadow-[0_0_0_4px_var(--color-foreground)]";
+  "group relative block border-2 border-background bg-background transition-transform duration-300 md:hover:-translate-y-2 focus-visible:outline-background focus-visible:shadow-[0_0_0_4px_var(--color-foreground)]";
 
 const side = [
   { slug: "donna", label: "Donna", image: departmentDonnaLandscape, red: false },
@@ -20,7 +20,7 @@ export function DepartmentGrid() {
         <div className="mb-8 flex flex-col gap-4 text-brand-red-foreground md:mb-12 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="eyebrow-wide font-bold">Inizia da qui</p>
-            <h2 className="mt-2 max-w-3xl text-4xl font-extrabold uppercase leading-[0.92] md:text-7xl md:leading-[0.92]">
+            <h2 className="mt-2 max-w-3xl text-4xl font-semibold uppercase leading-[0.92] md:text-7xl md:leading-[0.92]">
               Scegli il <span className="text-foreground">tuo</span> mondo
             </h2>
           </div>
@@ -40,10 +40,10 @@ export function DepartmentGrid() {
               className="aspect-[4/5] w-full object-cover"
             />
             <div className="absolute -bottom-3 left-3 bg-foreground px-5 py-4 text-background md:-bottom-6 md:-left-6 md:py-6 md:pl-8 md:pr-16">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.22em]">
+              <span className="block text-[11px] font-bold uppercase tracking-[0.22em]">
                 Collezione
               </span>
-              <h3 className="mt-1 text-3xl font-extrabold uppercase leading-[1.1] md:text-5xl md:leading-none">
+              <h3 className="mt-1 text-3xl font-semibold uppercase leading-[1.1] md:text-5xl md:leading-none">
                 Uomo
               </h3>
             </div>
@@ -71,10 +71,10 @@ export function DepartmentGrid() {
                 <div className="absolute inset-0 bg-gradient-to-t from-foreground/65 to-transparent to-60%" />
                 <div className="absolute inset-x-0 bottom-0 z-[1] flex items-end justify-between gap-3 p-5 text-background md:p-7">
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.2em]">
+                    <span className="block text-[11px] font-bold uppercase tracking-[0.2em]">
                       Esplora
                     </span>
-                    <h3 className="mt-1 text-3xl font-extrabold uppercase leading-[1.1] lg:text-4xl lg:leading-[1.1]">
+                    <h3 className="mt-1 text-3xl font-semibold uppercase leading-[1.1] lg:text-4xl lg:leading-[1.1]">
                       {d.label}
                     </h3>
                   </div>

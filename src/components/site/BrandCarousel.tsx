@@ -9,7 +9,7 @@ export function BrandTile({ brand, note }: { brand: Brand; note?: string }) {
     <Link
       to="/brand/$slug"
       params={{ slug: brand.slug }}
-      className="group flex min-h-[88px] flex-col justify-center border-2 border-foreground bg-background px-4 py-3 transition-colors hover:bg-foreground hover:text-background"
+      className="group flex min-h-[92px] flex-col justify-center border border-foreground bg-background px-4 py-3 transition-colors hover:bg-foreground hover:text-background"
     >
       {brand.logo && (
         <img
@@ -19,9 +19,11 @@ export function BrandTile({ brand, note }: { brand: Brand; note?: string }) {
           className="mb-2.5 h-8 w-auto max-w-[120px] self-start object-contain object-left brightness-0 group-hover:invert"
         />
       )}
-      <span className="text-sm font-semibold uppercase tracking-[0.16em]">{brand.name}</span>
+      <span className="text-[15px] font-bold uppercase leading-5 tracking-[0.1em]">
+        {brand.name}
+      </span>
       {sub && (
-        <span className="mt-1 text-[11px] text-muted-foreground transition-colors group-hover:text-background">
+        <span className="mt-1 text-[13px] leading-[18px] text-muted-foreground transition-colors group-hover:text-background">
           {sub}
         </span>
       )}
@@ -54,7 +56,7 @@ export function BrandCarousel() {
               key={b.slug}
               to="/brand/$slug"
               params={{ slug: b.slug }}
-              className="flex h-10 items-center border border-border bg-background px-3 text-xs font-medium transition-colors hover:border-foreground hover:bg-surface"
+              className="flex h-11 items-center border border-border-strong bg-background px-4 text-sm font-semibold transition-colors hover:border-foreground hover:bg-surface"
             >
               {b.name}
             </Link>

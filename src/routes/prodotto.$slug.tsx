@@ -192,7 +192,8 @@ function ProductPage() {
 
         <div className="mt-3 grid gap-5 lg:mt-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-12">
           {/* GALLERIA: foto grande, miniature sotto (mobile) o a sinistra (desktop) */}
-          <div className="-mx-4 grid gap-3 md:mx-auto md:w-full md:max-w-lg lg:mx-0 lg:max-w-none lg:grid-cols-[88px_minmax(0,1fr)] lg:items-start">
+          {/* su desktop resta ferma sotto la testata mentre scorrono le informazioni */}
+          <div className="-mx-4 grid gap-3 md:mx-auto md:w-full md:max-w-lg lg:sticky lg:top-[132px] lg:mx-0 lg:max-w-none lg:grid-cols-[88px_minmax(0,1fr)] lg:items-start">
             <div className="relative lg:order-2">
               <img
                 src={mainImage}
@@ -200,7 +201,7 @@ function ProductPage() {
                 width={900}
                 height={1200}
                 fetchPriority="high"
-                className="aspect-[3/4] w-full bg-background object-contain"
+                className="aspect-[3/4] w-full bg-background object-contain lg:max-h-[min(calc(100dvh-164px),720px)]"
               />
               {onSale && (
                 <span className="absolute left-0 top-3 bg-sale px-2 py-[3px] text-xs font-semibold leading-[18px] tracking-wide text-background">

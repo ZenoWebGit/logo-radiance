@@ -69,7 +69,8 @@
   --secondary-foreground: var(--foreground);
 
   --muted: oklch(0.96 0.003 90);
-  --muted-foreground: oklch(0.5 0.006 260);
+  /* testo secondario: abbastanza scuro da restare leggibile su monitor a bassa densità */
+  --muted-foreground: oklch(0.4 0.006 260);
 
   --accent: var(--brand-red);
   --accent-foreground: oklch(1 0 0);
@@ -116,12 +117,19 @@
   }
   html {
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+  /* su macOS l'antialias assottiglia i caratteri: va bene solo sugli schermi ad alta densità */
+  @media (min-resolution: 2dppx) {
+    html {
+      -webkit-font-smoothing: antialiased;
+    }
   }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    /* peso base medio: a 400 il carattere risulta troppo sottile sui monitor a bassa densità */
+    font-weight: 500;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   h1,
@@ -166,7 +174,7 @@
 /* ---------- Etichette ---------- */
 
 @utility eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   font-weight: 600;
   text-transform: uppercase;
@@ -175,7 +183,7 @@
 }
 
 @utility eyebrow-wide {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   font-weight: 600;
   text-transform: uppercase;
@@ -191,7 +199,7 @@
 }
 
 @utility brand-label {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   font-weight: 600;
   text-transform: uppercase;
@@ -361,7 +369,7 @@
   flex: none;
   align-items: center;
   gap: 0.25rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   padding: 0 0.75rem;
   font-size: 0.875rem;
   line-height: 1.25rem;

@@ -1,7 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { brands, navTree, type DepartmentSlug, IMG } from "@/lib/catalog";
+import { brands, departments, navTree, type DepartmentSlug, IMG } from "@/lib/catalog";
 
-export type MegaKey = "abbigliamento" | "calzature" | "accessori" | "brand" | "promo";
+/** `reparto`: pannello completo di un reparto, aperto dalle voci Donna / Uomo / Bambino. */
+export type MegaKey = "reparto" | "abbigliamento" | "calzature" | "accessori" | "brand" | "promo";
+
+const link = "py-1.5 text-sm text-foreground underline-offset-4 hover:underline";
+const heading =
+  "mb-1 block border-b border-border pb-2 text-sm font-bold uppercase tracking-[0.08em] underline-offset-4 hover:underline";
 
 export function MegaMenu({
   active,
@@ -12,6 +17,90 @@ export function MegaMenu({
   department: DepartmentSlug;
   onNavigate: () => void;
 }) {
+  const depImage =
+    department === "donna" ? IMG.catDonna : department === "uomo" ? IMG.catUomo : IMG.catBambino;
+
+  if (active === "reparto") {
+    const label = departments.find((d) => d.slug === department)?.label ?? department;
+    return (
+      <Panel>
+        <div className="flex w-44 shrink-0 flex-col">
+          <Link
+            to="/reparto/$slug"
+            params={{ slug: department }}
+            onClick={onNavigate}
+            className={heading}
+          >
+            {label}
+          </Link>
+          <Link
+            to="/categoria/$slug"
+            params={{ slug: department }}
+            search={{ novita: "1" }}
+            onClick={onNavigate}
+            className={link}
+          >
+            Novità
+          </Link>
+          <Link
+            to="/categoria/$slug"
+            params={{ slug: department }}
+            onClick={onNavigate}
+            className={link}
+          >
+            Tutti i prodotti
+          </Link>
+          <Link
+            to="/categoria/$slug"
+            params={{ slug: department }}
+            search={{ sconto: "1" }}
+            onClick={onNavigate}
+            className={`${link} font-semibold text-sale`}
+          >
+            Promozioni
+          </Link>
+          <Link to="/brand" onClick={onNavigate} className={link}>
+            Brand
+          </Link>
+        </div>
+        <div className="grid flex-1 grid-cols-3 gap-x-8">
+          {navTree[department].map((g) => (
+            <div key={g.slug} className="flex flex-col">
+              <Link
+                to="/categoria/$slug"
+                params={{ slug: department }}
+                search={{ cat: g.slug }}
+                onClick={onNavigate}
+                className={heading}
+              >
+                {g.label}
+              </Link>
+              {g.items.map((i) => (
+                <Link
+                  key={i.slug}
+                  to="/categoria/$slug"
+                  params={{ slug: department }}
+                  search={{ cat: i.slug }}
+                  onClick={onNavigate}
+                  className={link}
+                >
+                  {i.label}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+        <Visual
+          image={depImage}
+          label="Nuova stagione"
+          title={`Novità ${label.toLowerCase()}`}
+          to={{ to: "/categoria/$slug", params: { slug: department }, search: { novita: "1" } }}
+          onNavigate={onNavigate}
+        />
+      </Panel>
+    );
+  }
+
   if (active === "brand") {
     return (
       <Panel>
@@ -22,7 +111,7 @@ export function MegaMenu({
               to="/brand/$slug"
               params={{ slug: b.slug }}
               onClick={onNavigate}
-              className="py-1.5 text-sm text-muted-foreground hover:text-foreground"
+              className={link}
             >
               {b.name}
             </Link>
@@ -63,7 +152,7 @@ export function MegaMenu({
             params={{ slug: department }}
             search={{ sconto: "1" }}
             onClick={onNavigate}
-            className="block py-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className={`block ${link}`}
           >
             Tutti i prodotti in promozione
           </Link>
@@ -72,7 +161,7 @@ export function MegaMenu({
             params={{ slug: department }}
             search={{ sconto: "1", sort: "sconto" }}
             onClick={onNavigate}
-            className="block py-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className={`block ${link}`}
           >
             Sconti maggiori
           </Link>
@@ -110,20 +199,14 @@ export function MegaMenu({
             params={{ slug: department }}
             search={{ cat: i.slug }}
             onClick={onNavigate}
-            className="py-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className={link}
           >
             {i.label}
           </Link>
         ))}
       </div>
       <Visual
-        image={
-          department === "donna"
-            ? IMG.catDonna
-            : department === "uomo"
-              ? IMG.catUomo
-              : IMG.catBambino
-        }
+        image={depImage}
         label="Nuova stagione"
         title="Autunno / Inverno 2026"
         to={{ to: "/categoria/$slug", params: { slug: department }, search: { novita: "1" } }}
@@ -160,7 +243,7 @@ function Visual({
       params={to.params as never}
       search={to.search as never}
       onClick={onNavigate}
-      className="group relative hidden w-64 shrink-0 overflow-hidden xl:block"
+      className="group relative hidden w-64 shrink-0 self-start overflow-hidden xl:block"
     >
       <img
         src={image}
@@ -171,7 +254,7 @@ function Visual({
         className="h-40 w-full object-cover"
       />
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/80 to-transparent p-3">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-background/80">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-background/90">
           {label}
         </div>
         <div className="text-sm font-semibold text-background">{title}</div>
