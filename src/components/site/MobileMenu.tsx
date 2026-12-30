@@ -55,17 +55,31 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
 
           {navTree[dep].map((g) => (
             <div key={g.slug} className="border-b border-border">
-              <button
-                onClick={() => setExpanded(expanded === g.slug ? null : g.slug)}
-                aria-expanded={expanded === g.slug}
-                className="flex h-14 w-full items-center justify-between px-4 text-sm font-medium"
-              >
-                {g.label}
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${expanded === g.slug ? "rotate-180" : ""}`}
-                  strokeWidth={1.5}
-                />
-              </button>
+              {/* il nome porta subito a tutto il gruppo; la freccia apre le sottocategorie */}
+              <div className="flex h-14 items-stretch">
+                <Link
+                  to="/categoria/$slug"
+                  params={{ slug: dep }}
+                  search={{ cat: g.slug }}
+                  onClick={onClose}
+                  className="flex flex-1 items-center px-4 text-sm font-semibold"
+                >
+                  {g.label}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setExpanded(expanded === g.slug ? null : g.slug)}
+                  aria-expanded={expanded === g.slug}
+                  aria-label={`Sottocategorie ${g.label.toLowerCase()}`}
+                  className="flex w-14 items-center justify-center border-l border-border"
+                >
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${expanded === g.slug ? "rotate-180" : ""}`}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
               {expanded === g.slug && (
                 <ul className="bg-surface pb-2">
                   <li>

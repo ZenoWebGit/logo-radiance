@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { ProductCarousel } from "@/components/site/ProductCarousel";
 import { BrandCarousel } from "@/components/site/BrandCarousel";
@@ -10,6 +10,7 @@ import { TrustBar } from "@/components/site/TrustBar";
 import departmentUomoWide from "@/assets/department-uomo-wide.jpg";
 import departmentDonnaWide from "@/assets/department-donna-wide.jpg";
 import departmentBambinoWide from "@/assets/department-bambino-wide.jpg";
+import departmentBambinoLandscape from "@/assets/department-bambino-landscape.jpg";
 import {
   bestSellers,
   campaigns,
@@ -56,47 +57,30 @@ export const Route = createFileRoute("/reparto/$slug")({
   component: DepartmentHome,
 });
 
-/** Aspetto dell'apertura per reparto: fondo, pulsante principale e foto. */
-const HERO: Record<DepartmentSlug, { tone: string; primary: string; image: string }> = {
-  uomo: {
-    tone: "bg-foreground text-background",
-    primary: "btn-inverse",
-    image: departmentUomoWide,
-  },
+/** I tre reparti hanno la stessa pagina: cambiano solo foto e testi. */
+const CONTENT: Record<
+  DepartmentSlug,
+  { image: string; editorialImage: string; editorialTitle: string; editorialCopy: string }
+> = {
   donna: {
-    tone: "bg-brand-red text-brand-red-foreground",
-    primary: "btn-inverse",
     image: departmentDonnaWide,
+    editorialImage,
+    editorialTitle: "Nuovi equilibri, nuovi abbinamenti",
+    editorialCopy: "Capi e accessori da combinare per la nuova stagione.",
+  },
+  uomo: {
+    image: departmentUomoWide,
+    editorialImage,
+    editorialTitle: "Il guardaroba della stagione",
+    editorialCopy: "Capispalla, maglieria e denim da abbinare ogni giorno.",
   },
   bambino: {
-    tone: "bg-surface text-foreground",
-    primary: "btn-primary h-12 py-0",
     image: departmentBambinoWide,
+    editorialImage: departmentBambinoLandscape,
+    editorialTitle: "Vestirsi diventa facile",
+    editorialCopy: "Capi comodi per la scuola, il tempo libero e i primi freddi.",
   },
 };
-
-/** Fascia scura con testata chiara, per i blocchi di accesso alle categorie. */
-function DarkBand({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="bg-foreground py-9 text-background md:py-14">
-      <div className="container-mb">
-        <p className="eyebrow-wide text-background/70">{eyebrow}</p>
-        <h2 className="mt-1 text-xl font-semibold leading-7 tracking-tight md:text-2xl md:leading-8">
-          {title}
-        </h2>
-        {children}
-      </div>
-    </section>
-  );
-}
 
 function DepartmentHome() {
   const { dep, label } = Route.useLoaderData();
@@ -109,7 +93,8 @@ function DepartmentHome() {
   const promo = campaigns[1]!;
   const copy = categoryCopy(dep);
   const depProducts = productsByDepartment(dep);
-  const hero = HERO[dep];
+  const content = CONTENT[dep];
+  const lower = label.toLowerCase();
 
   const pick = (list: Product[], fill = true) => {
     const inDep = list.filter((p) => p.department === dep);
@@ -119,54 +104,68 @@ function DepartmentHome() {
     return Array.from(new Map(source.map((p) => [p.slug, p])).values()).slice(0, 10);
   };
 
-  const groups = navTree[dep];
-  const quickCats = groups.flatMap((g) => g.items).slice(0, 12);
-  const shopByCategory = [
-    ...(groups[0]?.items.slice(0, 3) ?? []),
-    ...(groups[1]?.items.slice(0, 2) ?? []),
-    ...(groups[2]?.items.slice(0, 1) ?? []),
-  ];
+  /**
+   * Una riga tiene il suo titolo solo se ha abbastanza capi che lo rispettano;
+   * altrimenti si completa con il resto del reparto e prende un titolo neutro.
+   */
+  const row = (list: Product[]) => {
+    const exact = pick(list, false);
+    return exact.length >= 3
+      ? { products: exact, exact: true }
+      : { products: pick(list), exact: false };
+  };
+  const fresh = row(newArrivals());
+  const loved = row(bestSellers());
+  const reduced = pick(promoProducts(), false);
 
   const categoryImage = (slug: string) =>
     depProducts.find((product) => product.category === slug)?.variants[0]?.image ?? editorialImage;
 
+  const allCats = navTree[dep].flatMap((g) => g.items);
+  const quickCats = allCats.slice(0, 12);
+  // in evidenza le categorie che hanno almeno un prodotto, così ogni tessera mostra un capo vero;
+  // prima quelle con una foto diversa dalle altre
+  const stocked = allCats.filter((c) => depProducts.some((p) => p.category === c.slug));
+  const distinct = stocked.filter(
+    (c, i) => !stocked.slice(0, i).some((o) => categoryImage(o.slug) === categoryImage(c.slug)),
+  );
+  const ordered = [...distinct, ...stocked.filter((c) => !distinct.includes(c))];
+  const featuredCats = (ordered.length >= 4 ? ordered : allCats).slice(0, 4);
+
   const listing = { to: "/categoria/$slug", toParams: { slug: dep } };
-  const tileLabel = "mt-2 block text-sm font-semibold uppercase tracking-[0.08em]";
 
   return (
     <SiteLayout>
       {/* APERTURA DEL REPARTO */}
-      <section className={`${hero.tone} overflow-hidden`}>
-        <div className="container-mb grid items-stretch md:min-h-[520px] md:grid-cols-12">
-          <div className="flex flex-col justify-center py-10 md:col-span-5 md:py-16">
-            <span className="eyebrow-wide opacity-80">Nuova stagione · Reparto</span>
-            <h1 className="mt-3 text-5xl font-extrabold uppercase leading-none md:text-7xl md:leading-none">
+      <section className="overflow-hidden bg-surface text-foreground">
+        <div className="container-mb grid items-stretch lg:min-h-[480px] lg:grid-cols-12">
+          <div className="flex flex-col justify-center pb-6 pt-10 lg:col-span-5 lg:py-16">
+            <span className="eyebrow-wide text-muted-foreground">Nuova stagione · Reparto</span>
+            <h1 className="mt-3 text-5xl font-semibold uppercase leading-none md:text-7xl md:leading-none">
               {label}
             </h1>
-            <p className="mt-4 max-w-md text-sm font-medium leading-relaxed md:text-base">
-              {copy.short}
-            </p>
+            <p className="mt-4 max-w-md text-sm leading-relaxed md:text-base">{copy.short}</p>
             <div className="mt-7 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
               <Link
                 to="/categoria/$slug"
                 params={{ slug: dep }}
                 search={{ novita: "1" }}
-                className={`${hero.primary} px-3 md:px-6`}
+                className="btn-primary h-12 px-3 py-0 text-sm md:px-6"
               >
-                Novità {label.toLowerCase()}
+                Novità {lower}
               </Link>
               <Link
                 to="/categoria/$slug"
                 params={{ slug: dep }}
-                className="inline-flex h-12 items-center justify-center border border-current px-3 text-sm font-semibold transition-colors hover:bg-current/10 md:px-6"
+                className="btn-outline h-12 bg-background px-3 py-0 text-sm md:px-6"
               >
                 Tutto il reparto
               </Link>
             </div>
           </div>
-          <div className="relative min-h-[300px] md:col-span-7 md:min-h-[520px]">
+          <div className="relative mb-8 aspect-[1200/688] lg:col-span-7 lg:mb-0 lg:aspect-auto lg:min-h-[480px]">
             <img
-              src={hero.image}
+              src={content.image}
               alt={label}
               width={1200}
               height={688}
@@ -194,207 +193,86 @@ function DepartmentHome() {
         </div>
       </nav>
 
-      {dep === "donna" && (
-        <>
-          <section className="bg-background py-8 md:py-12">
-            <div className="container-mb">
-              <SectionHeader eyebrow="Ispirazione donna" title="Costruisci il tuo look" />
-              <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
-                {shopByCategory.slice(0, 4).map((category) => (
-                  <Link
-                    key={category.slug}
-                    to="/categoria/$slug"
-                    params={{ slug: dep }}
-                    search={{ cat: category.slug }}
-                    className="group"
-                  >
-                    <img
-                      src={categoryImage(category.slug)}
-                      alt=""
-                      width={700}
-                      height={933}
-                      loading="lazy"
-                      className="aspect-[3/4] w-full bg-surface object-contain"
-                    />
-                    <span className={`${tileLabel} underline-offset-4 group-hover:underline`}>
-                      {category.label}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-          <div className="border-y-8 border-brand-red">
-            <ProductCarousel
-              eyebrow="Nuova stagione"
-              title="Novità donna"
-              products={pick(newArrivals())}
-              {...listing}
-              toSearch={{ novita: "1" }}
-            />
-          </div>
-          <BrandCarousel />
-          <EditorialBlock
-            image={editorialImage}
-            imageAlt="Ispirazione outfit donna"
-            eyebrow="Outfit del momento"
-            title="Nuovi equilibri, nuovi abbinamenti"
-            copy="Capi e accessori da combinare per la nuova stagione."
-            cta={{
-              label: "Scopri la selezione",
-              to: "/categoria/$slug",
-              params: { slug: dep },
-              search: { cat: "giacche" },
-            }}
+      <section className="bg-background py-8 md:py-12">
+        <div className="container-mb">
+          <SectionHeader
+            eyebrow="Trova subito quello che cerchi"
+            title={`Categorie ${lower}`}
+            link={{ label: "Tutto il reparto", to: "/categoria/$slug", params: { slug: dep } }}
           />
-          <div className="bg-surface">
-            <ProductCarousel
-              eyebrow="Scelti da voi"
-              title="Best seller donna"
-              products={pick(bestSellers())}
-              {...listing}
-              toSearch={{ sort: "venduti" }}
-            />
+          <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
+            {featuredCats.map((category) => (
+              <Link
+                key={category.slug}
+                to="/categoria/$slug"
+                params={{ slug: dep }}
+                search={{ cat: category.slug }}
+                className="group"
+              >
+                <img
+                  src={categoryImage(category.slug)}
+                  alt=""
+                  width={700}
+                  height={933}
+                  loading="lazy"
+                  className="aspect-[3/4] w-full bg-surface object-contain"
+                />
+                <span className="mt-2 block text-sm font-semibold uppercase tracking-[0.08em] underline-offset-4 group-hover:underline">
+                  {category.label}
+                </span>
+              </Link>
+            ))}
           </div>
-          <PromoBanner campaign={promo} />
-        </>
+        </div>
+      </section>
+
+      <div className="bg-surface">
+        <ProductCarousel
+          eyebrow={fresh.exact ? "Appena arrivati" : "Dal reparto"}
+          title={fresh.exact ? `Novità ${lower}` : `In vetrina ${lower}`}
+          products={fresh.products}
+          {...listing}
+          toSearch={fresh.exact ? { novita: "1" } : undefined}
+        />
+      </div>
+
+      <BrandCarousel />
+
+      <div className="bg-surface">
+        <ProductCarousel
+          eyebrow={loved.exact ? "I più scelti" : "Dal reparto"}
+          title={loved.exact ? `Best seller ${lower}` : `Da non perdere ${lower}`}
+          products={loved.products}
+          {...listing}
+          toSearch={{ sort: "venduti" }}
+        />
+      </div>
+
+      <EditorialBlock
+        image={content.editorialImage}
+        imageAlt={`Ispirazione outfit ${lower}`}
+        eyebrow="Outfit del momento"
+        title={content.editorialTitle}
+        copy={content.editorialCopy}
+        cta={{
+          label: "Scopri la selezione",
+          to: "/categoria/$slug",
+          params: { slug: dep },
+          search: { cat: "abbigliamento" },
+        }}
+      />
+
+      {reduced.length > 0 && (
+        <ProductCarousel
+          eyebrow="Occasioni"
+          title={`Prezzi ridotti ${lower}`}
+          products={reduced}
+          {...listing}
+          toSearch={{ sconto: "1" }}
+        />
       )}
 
-      {dep === "uomo" && (
-        <>
-          <DarkBand eyebrow="Trova subito quello che cerchi" title="Categorie uomo">
-            <div className="mt-5 grid gap-px bg-background/20 md:grid-cols-3">
-              {groups.map((group) => (
-                <div key={group.slug} className="bg-background p-5 text-foreground md:p-7">
-                  <h3 className="label-caps font-display text-sm">{group.label}</h3>
-                  <div className="mt-3 grid grid-cols-2 gap-x-4">
-                    {group.items.slice(0, 8).map((item) => (
-                      <Link
-                        key={item.slug}
-                        to="/categoria/$slug"
-                        params={{ slug: dep }}
-                        search={{ cat: item.slug }}
-                        className="flex min-h-11 items-center border-b border-border text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </DarkBand>
-          <div className="border-b-8 border-brand-red">
-            <ProductCarousel
-              eyebrow="I più scelti"
-              title="Best seller uomo"
-              products={pick(bestSellers())}
-              {...listing}
-              toSearch={{ sort: "venduti" }}
-            />
-          </div>
-          <BrandCarousel />
-          <div className="bg-surface">
-            <ProductCarousel
-              eyebrow="Appena arrivati"
-              title="Novità uomo"
-              products={pick(newArrivals())}
-              {...listing}
-              toSearch={{ novita: "1" }}
-            />
-          </div>
-          <PromoBanner campaign={promo} />
-          <div className="bg-surface">
-            <ProductCarousel
-              eyebrow="Occasioni"
-              title="Prezzi ridotti uomo"
-              products={pick(promoProducts(), false)}
-              {...listing}
-              toSearch={{ sconto: "1" }}
-            />
-          </div>
-        </>
-      )}
-
-      {dep === "bambino" && (
-        <>
-          <DarkBand eyebrow="Per ogni giornata" title="Vestirsi diventa facile">
-            <div className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
-              {[
-                { label: "Scuola", slug: "felpe" },
-                { label: "Tempo libero", slug: "t-shirt" },
-                { label: "Primi freddi", slug: "giubbotti" },
-                { label: "Ogni giorno", slug: "sneakers" },
-              ].map((item) => (
-                <Link
-                  key={item.label}
-                  to="/categoria/$slug"
-                  params={{ slug: dep }}
-                  search={{ cat: item.slug }}
-                  className="group bg-background p-3 text-foreground md:p-4"
-                >
-                  <img
-                    src={categoryImage(item.slug)}
-                    alt=""
-                    width={500}
-                    height={500}
-                    loading="lazy"
-                    className="aspect-square w-full object-contain"
-                  />
-                  <span
-                    className={`${tileLabel} text-center underline-offset-4 group-hover:underline`}
-                  >
-                    {item.label}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </DarkBand>
-          <ProductCarousel
-            eyebrow="Per i più piccoli"
-            title="Novità bambino"
-            products={pick(newArrivals())}
-            {...listing}
-            toSearch={{ novita: "1" }}
-          />
-          <section className="bg-brand-red py-8 md:py-12">
-            <div className="container-mb grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
-              {shopByCategory.map((category) => (
-                <Link
-                  key={category.slug}
-                  to="/categoria/$slug"
-                  params={{ slug: dep }}
-                  search={{ cat: category.slug }}
-                  className="group bg-background p-3 text-foreground focus-visible:outline-background"
-                >
-                  <img
-                    src={categoryImage(category.slug)}
-                    alt=""
-                    width={600}
-                    height={600}
-                    loading="lazy"
-                    className="aspect-square w-full object-contain"
-                  />
-                  <span className={`${tileLabel} underline-offset-4 group-hover:underline`}>
-                    {category.label}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-          <div className="bg-surface">
-            <ProductCarousel
-              eyebrow="Sempre utili"
-              title="I più scelti per bambino"
-              products={pick(bestSellers())}
-              {...listing}
-              toSearch={{ sort: "venduti" }}
-            />
-          </div>
-          <PromoBanner campaign={promo} />
-          <BrandCarousel />
-        </>
-      )}
+      <PromoBanner campaign={promo} />
 
       <TrustBar />
     </SiteLayout>

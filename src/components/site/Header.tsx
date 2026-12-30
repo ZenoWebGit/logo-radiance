@@ -1,8 +1,8 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Heart, Menu, Search, ShoppingBag, User } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import logo from "@/assets/mybrand-logo.avif.asset.json";
-import { departments, navTree } from "@/lib/catalog";
+import { departments, navTree, type DepartmentSlug } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 import { CountDot } from "@/components/site/CountDot";
 import { MegaMenu, type MegaKey } from "@/components/site/MegaMenu";
@@ -11,13 +11,64 @@ import { MobileMenu } from "@/components/site/MobileMenu";
 /** Pagine con testata essenziale: niente reparto attivo, niente riga delle sottocategorie. */
 const PLAIN_PATHS = ["/carrello", "/wishlist", "/account"];
 
+/** Pannello aperto e reparto a cui si riferisce (può non essere quello attivo). */
+type Mega = { key: MegaKey; dep: DepartmentSlug };
+const PANEL_ID = "mega-panel";
+
 export function Header() {
   const { pathname } = useLocation();
   const plain = pathname === "/" || PLAIN_PATHS.includes(pathname.replace(/\/$/, ""));
   const { department, setDepartment, cartCount, wishlist, setSearchOpen, openCart, hydrated } =
     useStore();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mega, setMega] = useState<MegaKey | null>(null);
+  const [mega, setMega] = useState<Mega | null>(null);
+  const hoverTimer = useRef<number | undefined>(undefined);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const cancelHover = () => window.clearTimeout(hoverTimer.current);
+  const closeMega = () => {
+    cancelHover();
+    setMega(null);
+  };
+  /**
+   * Al passaggio il pannello cambia dopo un attimo: attraversare una voce non lo sposta.
+   * Dal reparto al suo pannello si passa sopra la seconda riga: lì l'attesa è più lunga.
+   */
+  const hoverMega = (next: Mega | null) => {
+    cancelHover();
+    const crossing = mega?.key === "reparto" && next?.key !== "reparto";
+    hoverTimer.current = window.setTimeout(() => setMega(next), crossing ? 450 : 120);
+  };
+  /** Da tastiera il pannello si apre solo con il focus visibile, non al ritorno sulla finestra. */
+  const focusMega = (next: Mega) => (e: FocusEvent<HTMLElement>) => {
+    if (e.currentTarget.matches(":focus-visible")) setMega(next);
+  };
+  /** Freccia giù: apre il pannello della voce ed entra nel suo primo collegamento. */
+  const enterMega = (next: Mega) => (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "ArrowDown") return;
+    e.preventDefault();
+    cancelHover();
+    setMega(next);
+    requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("a")?.focus());
+  };
+
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+
+  // Esc chiude anche il pannello aperto con il mouse, quando il focus è fuori dalla testata
+  useEffect(() => {
+    if (!mega) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // chi era dentro il pannello torna sulla voce che lo ha aperto
+      if (panelRef.current?.contains(document.activeElement)) {
+        document.querySelector<HTMLElement>('header [aria-expanded="true"]')?.focus();
+      }
+      window.clearTimeout(hoverTimer.current);
+      setMega(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mega]);
 
   /** Seconda riga: stesse voci del menu completo del reparto attivo. */
   const groups = navTree[department];
@@ -41,7 +92,15 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-background" onMouseLeave={() => setMega(null)}>
+      <header
+        className="sticky top-0 z-50 bg-background"
+        onMouseLeave={closeMega}
+        onBlur={(e) => {
+          // il focus esce dalla testata: il pannello non resta aperto sopra la pagina
+          const header = e.currentTarget;
+          if (!header.contains(e.relatedTarget) && !header.matches(":hover")) closeMega();
+        }}
+      >
         {/* ---------- MOBILE ---------- */}
         <div className="border-b border-border lg:hidden">
           <div className="flex h-14 items-center justify-between px-2">
@@ -57,9 +116,9 @@ export function Header() {
               <img
                 src={logo.url}
                 alt="MyBrand Italia"
-                width={110}
-                height={28}
-                className="h-7 w-auto"
+                width={126}
+                height={32}
+                className="h-8 w-auto"
               />
             </Link>
             <div className="flex items-center">
@@ -113,19 +172,20 @@ export function Header() {
         <div className="hidden lg:block">
           <div className="border-b border-border">
             <div className="container-mb flex h-[68px] items-center gap-8">
-              <Link to="/" aria-label="MyBrand Italia, home" className="flex items-center">
+              <Link to="/" aria-label="MyBrand Italia, home" className="flex shrink-0 items-center">
                 <img
                   src={logo.url}
                   alt="MyBrand Italia"
-                  width={150}
-                  height={40}
-                  className="h-9 w-auto"
+                  width={184}
+                  height={48}
+                  className="h-12 w-auto"
                 />
               </Link>
 
               <nav aria-label="Reparti" className="flex h-full items-stretch gap-1">
                 {departments.map((d) => {
                   const active = !plain && department === d.slug;
+                  const open = mega?.key === "reparto" && mega.dep === d.slug;
                   return (
                     <Link
                       key={d.slug}
@@ -133,13 +193,21 @@ export function Header() {
                       params={{ slug: d.slug }}
                       onClick={() => {
                         setDepartment(d.slug);
-                        setMega(null);
+                        closeMega();
                       }}
+                      onMouseEnter={() => hoverMega({ key: "reparto", dep: d.slug })}
+                      onMouseLeave={cancelHover}
+                      onFocus={focusMega({ key: "reparto", dep: d.slug })}
+                      onKeyDown={enterMega({ key: "reparto", dep: d.slug })}
                       aria-current={active ? "true" : undefined}
-                      className={`flex items-center border-b-2 px-4 text-[15px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                      aria-expanded={open}
+                      aria-controls={open ? PANEL_ID : undefined}
+                      className={`flex items-center border-b-2 px-4 text-[15px] font-bold uppercase tracking-[0.12em] text-foreground transition-colors ${
                         active
-                          ? "border-foreground text-foreground"
-                          : "border-transparent text-muted-foreground hover:text-foreground"
+                          ? "border-foreground"
+                          : open
+                            ? "border-border-strong"
+                            : "border-transparent hover:border-border-strong"
                       }`}
                     >
                       {d.label}
@@ -193,35 +261,51 @@ export function Header() {
                         to="/categoria/$slug"
                         params={{ slug: department }}
                         search={isNew ? { novita: "1" } : { cat }}
-                        onClick={() => setMega(null)}
-                        onMouseEnter={() => setMega(null)}
+                        onClick={closeMega}
+                        onMouseEnter={() => hoverMega(null)}
+                        onMouseLeave={cancelHover}
                         className={`${nav2} ${item.accent ? "text-sale" : ""}`}
                       >
                         {item.label}
                       </Link>
                     );
                   }
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onMouseEnter={() => setMega(item.key as MegaKey)}
-                      onFocus={() => setMega(item.key as MegaKey)}
-                      onClick={() => setMega(mega === item.key ? null : (item.key as MegaKey))}
-                      aria-expanded={mega === item.key}
-                      className={`${nav2} ${mega === item.key ? "underline" : ""}`}
+                  // gruppi e brand: il clic porta subito all'elenco completo, il passaggio apre il pannello
+                  const key = item.key as MegaKey;
+                  const open = mega?.key === key;
+                  const panel = {
+                    onClick: closeMega,
+                    onMouseEnter: () => hoverMega({ key, dep: department }),
+                    onMouseLeave: cancelHover,
+                    onFocus: focusMega({ key, dep: department }),
+                    onKeyDown: enterMega({ key, dep: department }),
+                    "aria-expanded": open,
+                    "aria-controls": open ? PANEL_ID : undefined,
+                    className: `${nav2} ${open ? "underline" : ""}`,
+                  };
+                  return key === "brand" ? (
+                    <Link key={key} to="/brand" {...panel}>
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <Link
+                      key={key}
+                      to="/categoria/$slug"
+                      params={{ slug: department }}
+                      search={{ cat: key }}
+                      {...panel}
                     >
                       {item.label}
-                    </button>
+                    </Link>
                   );
                 })}
               </nav>
             </div>
           )}
 
-          {!plain && mega && (
-            <div className="absolute inset-x-0 top-full">
-              <MegaMenu active={mega} department={department} onNavigate={() => setMega(null)} />
+          {mega && (
+            <div ref={panelRef} id={PANEL_ID} className="absolute inset-x-0 top-full">
+              <MegaMenu active={mega.key} department={mega.dep} onNavigate={closeMega} />
             </div>
           )}
         </div>
